@@ -9,6 +9,7 @@ All notable changes to this project will be documented in this file.
 - `SO3.normalize` and `SE3.normalize` accept float32 and integer parameters.
 - `SupportPolygonLimit.from_vertices` merges vertices that differ only by rounding, which could cut off part of the polygon, and rejects nearly collinear points.
 - `SE3.from_mocap_id` and `SE3.from_mocap_name` normalize the mocap quaternion, as MuJoCo does.
+- `SE3.from_mocap_id` raises `IndexError` for a negative id. Before, the id -1 that MuJoCo gives a body that is not a mocap body returned the pose of the last mocap body.
 
 ## [1.5.0] - 2026-12-20
 

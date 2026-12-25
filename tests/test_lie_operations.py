@@ -525,6 +525,26 @@ class TestGroupSpecificOperations(absltest.TestCase):
         with self.assertRaises(InvalidMocapBody):
             SE3.from_mocap_name(model, data, "test")
 
+    def test_se3_from_mocap_id_raises_error_if_id_negative(self):
+        """A body that is not a mocap body has mocapid -1, which must not be read
+        as the last mocap body."""
+        xml_str = """
+        <mujoco>
+          <worldbody>
+            <body name="test" pos=".5 1 5">
+              <geom type="sphere" size=".1" mass=".1"/>
+            </body>
+            <body name="mocap" mocap="true"/>
+          </worldbody>
+        </mujoco>
+        """
+        model = mujoco.MjModel.from_xml_string(xml_str)
+        data = mujoco.MjData(model)
+        mid = model.body("test").mocapid[0]
+        self.assertEqual(mid, -1)
+        with self.assertRaisesRegex(IndexError, "mocap_id"):
+            SE3.from_mocap_id(data, mocap_id=mid)
+
     def test_se3_interpolate(self):
         start = SE3.from_rotation_and_translation(
             SO3.from_x_radians(0.0), np.array([0, 0, 0])

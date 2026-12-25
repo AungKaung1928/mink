@@ -144,6 +144,39 @@ class TestVelocityLimit(absltest.TestCase):
         expected_error_message = "Free joint floating is not supported"
         self.assertEqual(str(cm.exception), expected_error_message)
 
+    def test_negative_or_nan_limit_raises_error(self):
+        """A limit is a magnitude: a negative or NaN value fails at construction,
+        and the error identifies the joint."""
+        xml_str = """
+        <mujoco>
+          <worldbody>
+            <body>
+              <joint type="ball" name="ball"/>
+              <geom type="sphere" size=".1" mass=".1"/>
+              <body>
+                <joint type="hinge" name="hinge" range="0 1.57"/>
+                <geom type="sphere" size=".1" mass=".1"/>
+              </body>
+            </body>
+          </worldbody>
+        </mujoco>
+        """
+        model = mujoco.MjModel.from_xml_string(xml_str)
+        for name, max_vel in (
+            ("hinge", -0.5),
+            ("hinge", np.nan),
+            ("ball", (np.pi, -np.pi, np.pi)),
+            ("ball", (np.pi, np.nan, np.pi)),
+        ):
+            with self.subTest(name=name, max_vel=max_vel):
+                with self.assertRaisesRegex(
+                    LimitDefinitionError, f"Joint {name} must have a limit >= 0"
+                ):
+                    VelocityLimit(model, {name: max_vel})
+        # Zero holds the joint in place and infinity leaves it free.
+        limit = VelocityLimit(model, {"hinge": 0.0, "ball": (np.inf, 1.0, 1.0)})
+        np.testing.assert_array_equal(limit.limit, [0.0, np.inf, 1.0, 1.0])
+
     def test_velocity_limit_scales_with_dt(self):
         """RHS scales linearly with dt (sanity check for Δq = v*dt)."""
         vlim = VelocityLimit(self.model, self.velocities)

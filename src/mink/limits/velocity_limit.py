@@ -57,6 +57,10 @@ class VelocityLimit(Limit):
                     f"Joint {joint_name} must have a limit of shape ({vdim},). "
                     f"Got: {max_vel.shape}"
                 )
+            if not np.all(max_vel >= 0.0):
+                raise LimitDefinitionError(
+                    f"Joint {joint_name} must have a limit >= 0. Got: {max_vel}"
+                )
             index_list.extend(range(vadr, vadr + vdim))
             limit_list.extend(max_vel.tolist())  # type: ignore
 

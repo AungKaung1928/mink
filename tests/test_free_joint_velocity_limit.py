@@ -111,6 +111,21 @@ class TestFreeJointVelocityLimit(absltest.TestCase):
         with self.assertRaises(LimitDefinitionError):
             FreeJointVelocityLimit(self.model, max_linear_velocity=[1.0, 2.0])
 
+    def test_negative_or_nan_bound(self):
+        for bound in (-1.0, np.nan, [1.0, -1.0, 1.0], [1.0, np.nan, 1.0]):
+            with self.subTest(bound=bound):
+                with self.assertRaisesRegex(
+                    LimitDefinitionError, "max_linear_velocity must be >= 0"
+                ):
+                    FreeJointVelocityLimit(self.model, max_linear_velocity=bound)
+                with self.assertRaisesRegex(
+                    LimitDefinitionError, "max_angular_velocity must be >= 0"
+                ):
+                    FreeJointVelocityLimit(self.model, max_angular_velocity=bound)
+        # Zero holds an axis in place and infinity leaves it free.
+        limit = FreeJointVelocityLimit(self.model, [0.0, np.inf, 1.0])
+        np.testing.assert_array_equal(limit.linear_max, [0.0, np.inf, 1.0])
+
     def test_no_free_joint(self):
         model = mujoco.MjModel.from_xml_string(_NO_FREE)
         with self.assertRaises(LimitDefinitionError):

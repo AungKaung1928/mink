@@ -65,6 +65,8 @@ class FreeJointVelocityLimit(Limit):
                 raise LimitDefinitionError(
                     f"{name} must be a scalar or length 3. Got shape {arr.shape}"
                 )
+            if not np.all(arr >= 0.0):
+                raise LimitDefinitionError(f"{name} must be >= 0. Got {value}")
             arr.setflags(write=False)
             limits.append(arr)
         self.linear_max, self.angular_max = limits
